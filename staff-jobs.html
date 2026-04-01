@@ -1,0 +1,500 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CapEye v10 — Staff Jobs</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+<script src="firebase-config.js"></script><script src="ac-data.js"></script>
+<style>
+:root{--red:#C8102E;--navy:#003DA5;--ink:#111827;--ink2:#374151;--ink3:#6B7280;--bg:#F7F8FA;--white:#fff;--border:#E5E7EB;--green:#10b981;--amber:#f59e0b;--font:'IBM Plex Sans',sans-serif}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100vh}
+.nav{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;height:54px;gap:12px;z-index:100;box-shadow:0 1px 6px rgba(0,0,0,.05)}
+.nav-brand{display:flex;align-items:center;gap:8px;text-decoration:none;flex-shrink:0}
+.nav-mark{background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:4px;letter-spacing:2px;text-transform:uppercase}
+.nav-name{font-size:14px;font-weight:700;color:var(--ink)}
+.nav-div{width:1px;height:20px;background:var(--border);flex-shrink:0}
+.nav-links{display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-link{display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;color:var(--ink3);text-decoration:none;white-space:nowrap;transition:all .15s}
+.nav-link:hover{background:var(--bg);color:var(--ink)}
+.nav-link.active{background:var(--red);color:#fff}
+.nav-link i{font-size:11px}
+.nav-right{margin-left:auto;flex-shrink:0}
+.nav-user{font-size:12px;font-weight:600;color:var(--ink3);background:var(--bg);padding:5px 10px;border-radius:20px;border:1px solid var(--border)}
+.main{max-width:1200px;margin:0 auto;padding:24px 20px}
+.page-hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.page-title{font-size:22px;font-weight:800;color:var(--ink)}
+.page-sub{font-size:12px;color:var(--ink3);margin-top:3px}
+.btn{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;font-family:var(--font);border:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.btn-red{background:var(--red);color:#fff}.btn-red:hover{opacity:.9}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--ink3)}.btn-ghost:hover{border-color:var(--ink);color:var(--ink)}
+.btn-green{background:var(--green);color:#fff}
+.btn-navy{background:var(--navy);color:#fff}
+/* KPI STRIP */
+.kpi-strip{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.kpi{background:#fff;border-radius:8px;padding:12px 16px;border:1px solid var(--border);border-top:3px solid var(--kc,var(--navy));min-width:100px}
+.kpi-v{font-family:'IBM Plex Mono',monospace;font-size:24px;font-weight:700;color:var(--kc,var(--navy))}
+.kpi-l{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--ink3);margin-top:3px}
+/* FILTER BAR */
+.filter-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.filter-btn{padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid var(--border);background:#fff;color:var(--ink3);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px}
+.filter-btn.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.filter-btn .count{font-size:10px;font-weight:700;padding:1px 5px;border-radius:8px;background:rgba(255,255,255,.25)}
+.search-input{padding:6px 12px;border:1px solid var(--border);border-radius:8px;font-size:12px;font-family:var(--font);width:200px}
+.search-input:focus{outline:none;border-color:var(--navy)}
+/* JOBS GRID */
+.jobs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+/* JOB CARD */
+.job-card{background:#fff;border-radius:12px;border:1px solid var(--border);padding:16px;transition:all .15s;border-left:4px solid var(--jc,var(--border))}
+.job-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.08);transform:translateY(-1px)}
+.job-card.overdue{border-left-color:var(--red)}
+.job-card.done{opacity:.65;border-left-color:var(--green)}
+.jc-hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+.jc-title{font-size:14px;font-weight:700;color:var(--ink);line-height:1.3;flex:1}
+.jc-status{font-size:10px;font-weight:700;padding:3px 8px;border-radius:10px;text-transform:uppercase;white-space:nowrap;flex-shrink:0}
+.s-todo{background:#e0e7ff;color:#3730a3}
+.s-progress{background:#fef3c7;color:#92400e}
+.s-done{background:#d1fae5;color:#065f46}
+.s-overdue{background:#fee2e2;color:#991b1b}
+.jc-notes{font-size:12px;color:var(--ink3);line-height:1.5;margin-bottom:10px;white-space:pre-wrap}
+.jc-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.jc-tag{font-size:10px;font-weight:600;padding:2px 8px;border-radius:4px;background:var(--bg);color:var(--ink3);display:flex;align-items:center;gap:4px}
+.jc-tag i{font-size:9px}
+.jc-tag.deadline-warn{background:#fff3cd;color:#856404}
+.jc-tag.deadline-over{background:#fee2e2;color:#991b1b}
+.jc-actions{display:flex;gap:6px;flex-wrap:wrap}
+.jc-btn{padding:5px 12px;border-radius:6px;font-size:11px;font-weight:700;border:1px solid var(--border);background:#fff;cursor:pointer;transition:all .1s;font-family:var(--font);color:var(--ink3)}
+.jc-btn:hover{border-color:var(--navy);color:var(--navy)}
+.jc-btn.in-progress{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+.jc-btn.complete{background:#d1fae5;border-color:#10b981;color:#065f46}
+.jc-btn.delete{color:var(--red);border-color:var(--border)}
+.jc-btn.delete:hover{border-color:var(--red);background:#fee2e2}
+/* PRIORITY DOT */
+.pri-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:3px}
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal-hdr{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:1}
+.modal-title{font-size:16px;font-weight:700}
+.modal-close{background:none;border:none;font-size:18px;color:var(--ink3);cursor:pointer;padding:4px;border-radius:4px}
+.modal-close:hover{color:var(--red)}
+.modal-body{padding:20px}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:0;background:#fff}
+.form-row{margin-bottom:14px}
+.form-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--ink3);margin-bottom:5px;display:block}
+.form-input{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:var(--font);color:var(--ink)}
+.form-input:focus{outline:none;border-color:var(--navy)}
+.form-textarea{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:var(--font);color:var(--ink);resize:vertical;min-height:80px}
+.form-textarea:focus{outline:none;border-color:var(--navy)}
+/* PRIORITY SELECTOR */
+.pri-row{display:flex;gap:8px}
+.pri-opt{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;border:1px solid var(--border);background:#fff;cursor:pointer;transition:all .15s}
+.pri-opt.sel-low{background:#e0e7ff;border-color:#6366f1;color:#3730a3}
+.pri-opt.sel-med{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+.pri-opt.sel-high{background:#fee2e2;border-color:#ef4444;color:#991b1b}
+/* REMINDER INDICATOR */
+.reminder-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:#ede9fe;color:#6d28d9}
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:60px 20px;color:var(--ink3)}
+.empty-state i{font-size:40px;margin-bottom:12px;display:block;opacity:.3}
+</style>
+</head><body>
+
+<nav class="nav">
+  <a class="nav-brand" href="index.html"><span class="nav-mark">CE</span><span class="nav-name">CapEye</span></a>
+  <div class="nav-div"></div>
+  <div class="nav-links">
+    <a class="nav-link" href="index.html"><i class="fas fa-gauge-high"></i> Dashboard</a>
+    <a class="nav-link" href="workflow.html"><i class="fas fa-arrows-rotate"></i> Workflow</a>
+    <a class="nav-link" href="inventory.html"><i class="fas fa-car"></i> Inventory</a>
+    <a class="nav-link" href="alerts.html"><i class="fas fa-bell"></i> Alerts</a>
+    <a class="nav-link" href="analytics.html"><i class="fas fa-chart-bar"></i> Analytics</a>
+    <a class="nav-link" href="keys.html"><i class="fas fa-key"></i> Keys</a>
+    <a class="nav-link" href="auction.html"><i class="fas fa-gavel"></i> Auction</a>
+    <a class="nav-link" href="accessories.html"><i class="fas fa-wrench"></i> Accessories</a>
+    <a class="nav-link active" href="staff-jobs.html"><i class="fas fa-list-check"></i> Staff Jobs</a>
+    <a class="nav-link" href="aftersales.html"><i class="fas fa-headset"></i> Aftersales</a>
+    <a class="nav-link" href="audit.html"><i class="fas fa-clipboard-list"></i> Audit</a>
+    <a class="nav-link" href="team.html"><i class="fas fa-users"></i> Team</a>
+    <a class="nav-link" href="admin.html"><i class="fas fa-cog"></i> Admin</a>
+  </div>
+  <div class="nav-right"><span class="nav-user" id="nav-user">Loading...</span></div>
+</nav>
+
+<div class="main">
+
+  <div class="page-hdr">
+    <div>
+      <div class="page-title"><i class="fas fa-list-check" style="color:var(--navy)"></i> Staff Jobs</div>
+      <div class="page-sub">General tasks — office, showroom, non-vehicle work. Anyone can assign to anyone.</div>
+    </div>
+    <button class="btn btn-red" onclick="openNewJob()"><i class="fas fa-plus"></i> New Job</button>
+  </div>
+
+  <!-- KPI STRIP -->
+  <div class="kpi-strip" id="kpi-strip"></div>
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar">
+    <button class="filter-btn active" id="f-all" onclick="setFilter('all',this)"><i class="fas fa-th"></i> All <span class="count" id="c-all">0</span></button>
+    <button class="filter-btn" id="f-todo" onclick="setFilter('todo',this)"><i class="fas fa-circle" style="color:#6366f1"></i> To Do <span class="count" id="c-todo">0</span></button>
+    <button class="filter-btn" id="f-progress" onclick="setFilter('progress',this)"><i class="fas fa-circle" style="color:#f59e0b"></i> In Progress <span class="count" id="c-progress">0</span></button>
+    <button class="filter-btn" id="f-overdue" onclick="setFilter('overdue',this)"><i class="fas fa-circle" style="color:#ef4444"></i> Overdue <span class="count" id="c-overdue">0</span></button>
+    <button class="filter-btn" id="f-done" onclick="setFilter('done',this)"><i class="fas fa-circle" style="color:#10b981"></i> Done <span class="count" id="c-done">0</span></button>
+    <input class="search-input" id="job-search" placeholder="Search jobs or staff..." oninput="renderJobs()" style="margin-left:auto">
+    <select class="search-input" id="staff-filter" onchange="renderJobs()" style="width:160px">
+      <option value="">All Staff</option>
+    </select>
+  </div>
+
+  <!-- JOBS GRID -->
+  <div class="jobs-grid" id="jobs-grid"></div>
+
+</div>
+
+<!-- NEW / EDIT JOB MODAL -->
+<div class="modal-bg" id="job-modal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title" id="modal-job-title">New Job</div>
+      <button class="modal-close" onclick="closeModal('job-modal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label class="form-label">Job Title <span style="color:var(--red)">*</span></label>
+        <input class="form-input" id="j-title" placeholder="e.g. Clean showroom windows, Order key tags, Update price boards...">
+      </div>
+      <div class="form-row">
+        <label class="form-label">Notes / Instructions</label>
+        <textarea class="form-textarea" id="j-notes" placeholder="Any details, instructions or context..."></textarea>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Assign To <span style="color:var(--red)">*</span></label>
+        <select class="form-input" id="j-assignee">
+          <option value="">— Select staff member —</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Assigned By</label>
+        <select class="form-input" id="j-assignedby">
+          <option value="">— Select your name —</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Priority</label>
+        <div class="pri-row">
+          <button class="pri-opt sel-low" id="pri-low" onclick="setPri('low')">Low</button>
+          <button class="pri-opt" id="pri-med" onclick="setPri('medium')">Medium</button>
+          <button class="pri-opt" id="pri-high" onclick="setPri('high')">High</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Complete By (optional)</label>
+        <input class="form-input" type="datetime-local" id="j-deadline">
+      </div>
+      <div class="form-row">
+        <label class="form-label">Reminder (optional)</label>
+        <select class="form-input" id="j-reminder">
+          <option value="">No reminder</option>
+          <option value="30">30 minutes before deadline</option>
+          <option value="60">1 hour before deadline</option>
+          <option value="120">2 hours before deadline</option>
+          <option value="1440">1 day before deadline</option>
+          <option value="2880">2 days before deadline</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('job-modal')">Cancel</button>
+      <button class="btn btn-red" onclick="saveJob()"><i class="fas fa-save"></i> Save Job</button>
+    </div>
+  </div>
+</div>
+
+<script src="firebase-init.js"></script>
+<script>
+const DB_REF = 'staff_jobs';
+let jobs = [];
+let activeFilter = 'all';
+let currentPriority = 'low';
+let editingId = null;
+
+/* ── INIT ── */
+function init() {
+  document.getElementById('nav-user').textContent = getCurrentUser().name;
+
+  // Populate staff filters
+  const assigneeSel = document.getElementById('j-assignee');
+  const assignedBySel = document.getElementById('j-assignedby');
+  const staffFilterSel = document.getElementById('staff-filter');
+
+  AC_STAFF.forEach(s => {
+    [assigneeSel, assignedBySel].forEach(sel => {
+      const o = document.createElement('option');
+      o.value = s.name; o.textContent = s.name + ' (' + s.role + ')';
+      sel.appendChild(o);
+    });
+    const o2 = document.createElement('option');
+    o2.value = s.name; o2.textContent = s.name;
+    staffFilterSel.appendChild(o2);
+  });
+
+  // Pre-select current user as assignedBy
+  assignedBySel.value = getCurrentUser().name;
+
+  loadJobs();
+}
+
+/* ── LOAD FROM FIREBASE ── */
+function loadJobs() {
+  DB.ref(DB_REF).on('value', snap => {
+    jobs = [];
+    if (snap.exists()) {
+      snap.forEach(child => {
+        jobs.push({ id: child.key, ...child.val() });
+      });
+    }
+    // Sort: overdue first, then by deadline, then by created
+    jobs.sort((a, b) => {
+      const aOver = isJobOverdue(a), bOver = isJobOverdue(b);
+      if (aOver && !bOver) return -1;
+      if (!aOver && bOver) return 1;
+      if (a.deadline && b.deadline) return new Date(a.deadline) - new Date(b.deadline);
+      if (a.deadline) return -1;
+      if (b.deadline) return 1;
+      return (b.createdAt||0) - (a.createdAt||0);
+    });
+    // Add demo jobs if empty
+    if (!jobs.length) addDemoJobs();
+    else { buildKPIs(); buildCounts(); renderJobs(); }
+  });
+}
+
+function addDemoJobs() {
+  const demos = [
+    {title:'Clean showroom windows',notes:'Inside and outside, both ground floor and first floor display area.',assignee:'Gorgino Barnes',assignedBy:'Keith Hardy',priority:'low',status:'todo',createdAt:Date.now()-86400000*2},
+    {title:'Order new key tags — box of 100',notes:'Get from usual supplier. Ask Ibrahim for PO number.',assignee:'Marcin Kiljan',assignedBy:'Ibrahim Ata',priority:'medium',status:'progress',createdAt:Date.now()-86400000,deadline:new Date(Date.now()+86400000*2).toISOString()},
+    {title:'Update price boards on forecourt',notes:'All price boards need updating to reflect new pricing. Check inventory for current prices.',assignee:'Haider Ahmed',assignedBy:'Keith Hardy',priority:'high',status:'todo',createdAt:Date.now()-3600000*3,deadline:new Date(Date.now()+3600000*4).toISOString()},
+    {title:'Sweep and tidy workshop bay 2',notes:'',assignee:'Alvaro',assignedBy:'Sia Vajihi',priority:'low',status:'done',completedAt:Date.now()-3600000*2,createdAt:Date.now()-86400000},
+    {title:'Print and laminate new finance rate cards',notes:'Rates updated — print 10 copies, laminate and put in each sales desk.',assignee:'Germaine Dua',assignedBy:'Ibrahim Ata',priority:'medium',status:'todo',createdAt:Date.now(),deadline:new Date(Date.now()+86400000).toISOString()},
+  ];
+  let count = 0;
+  demos.forEach(d => {
+    DB.ref(DB_REF).push(d).then(() => {
+      count++;
+      if (count === demos.length) loadJobs();
+    });
+  });
+}
+
+/* ── HELPERS ── */
+function isJobOverdue(job) {
+  if (!job.deadline || job.status === 'done') return false;
+  return new Date(job.deadline) < new Date();
+}
+function getJobStatus(job) {
+  if (job.status === 'done') return 'done';
+  if (isJobOverdue(job)) return 'overdue';
+  return job.status || 'todo';
+}
+function deadlineLabel(deadline) {
+  if (!deadline) return null;
+  const d = new Date(deadline);
+  const now = new Date();
+  const diff = d - now;
+  const absDiff = Math.abs(diff);
+  const mins = Math.floor(absDiff / 60000);
+  const hrs = Math.floor(absDiff / 3600000);
+  const days = Math.floor(absDiff / 86400000);
+  if (diff < 0) return { text: (days > 0 ? days+'d' : hrs > 0 ? hrs+'h' : mins+'m') + ' overdue', over: true };
+  if (hrs < 1) return { text: 'Due in '+mins+'m', over: false, warn: true };
+  if (hrs < 24) return { text: 'Due in '+hrs+'h', over: false, warn: hrs < 4 };
+  return { text: 'Due '+d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}), over: false, warn: false };
+}
+
+/* ── KPIs ── */
+function buildKPIs() {
+  const total = jobs.length;
+  const todo = jobs.filter(j => j.status === 'todo' && !isJobOverdue(j)).length;
+  const progress = jobs.filter(j => j.status === 'progress' && !isJobOverdue(j)).length;
+  const overdue = jobs.filter(j => isJobOverdue(j)).length;
+  const done = jobs.filter(j => j.status === 'done').length;
+  const kpis = [
+    {v:total,  l:'Total Jobs',   c:'#64748b'},
+    {v:todo,   l:'To Do',        c:'#6366f1'},
+    {v:progress,l:'In Progress', c:'#f59e0b'},
+    {v:overdue,l:'Overdue',      c:'#ef4444'},
+    {v:done,   l:'Completed',    c:'#10b981'},
+  ];
+  document.getElementById('kpi-strip').innerHTML = kpis.map(k =>
+    `<div class="kpi" style="--kc:${k.c}"><div class="kpi-v">${k.v}</div><div class="kpi-l">${k.l}</div></div>`
+  ).join('');
+}
+
+function buildCounts() {
+  document.getElementById('c-all').textContent = jobs.length;
+  document.getElementById('c-todo').textContent = jobs.filter(j=>j.status==='todo'&&!isJobOverdue(j)).length;
+  document.getElementById('c-progress').textContent = jobs.filter(j=>j.status==='progress'&&!isJobOverdue(j)).length;
+  document.getElementById('c-overdue').textContent = jobs.filter(j=>isJobOverdue(j)).length;
+  document.getElementById('c-done').textContent = jobs.filter(j=>j.status==='done').length;
+}
+
+/* ── RENDER ── */
+function renderJobs() {
+  buildKPIs(); buildCounts();
+  const search = (document.getElementById('job-search').value||'').toLowerCase();
+  const staffF = document.getElementById('staff-filter').value;
+
+  let filtered = jobs.filter(j => {
+    const status = getJobStatus(j);
+    if (activeFilter !== 'all' && status !== activeFilter) return false;
+    if (staffF && j.assignee !== staffF) return false;
+    if (search && !`${j.title} ${j.notes} ${j.assignee} ${j.assignedBy}`.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  const priColor = {low:'#6366f1', medium:'#f59e0b', high:'#ef4444'};
+  const statusCls = {todo:'s-todo', progress:'s-progress', done:'s-done', overdue:'s-overdue'};
+  const statusLabel = {todo:'To Do', progress:'In Progress', done:'Done', overdue:'Overdue'};
+
+  const grid = document.getElementById('jobs-grid');
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-clipboard-list"></i>No jobs found<div style="font-size:12px;margin-top:6px">Try a different filter or create a new job</div></div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(j => {
+    const status = getJobStatus(j);
+    const dl = j.deadline ? deadlineLabel(j.deadline) : null;
+    const priC = priColor[j.priority||'low'];
+    const completedAt = j.completedAt ? new Date(j.completedAt).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : null;
+    const createdAt = j.createdAt ? new Date(j.createdAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+
+    return `<div class="job-card ${status==='overdue'?'overdue':''} ${status==='done'?'done':''}" style="--jc:${priC}">
+      <div class="jc-hdr">
+        <div style="display:flex;align-items:flex-start;gap:8px;flex:1">
+          <div class="pri-dot" style="background:${priC};margin-top:4px" title="${j.priority||'low'} priority"></div>
+          <div class="jc-title">${j.title}</div>
+        </div>
+        <span class="jc-status ${statusCls[status]||'s-todo'}">${statusLabel[status]||'To Do'}</span>
+      </div>
+      ${j.notes ? `<div class="jc-notes">${j.notes}</div>` : ''}
+      <div class="jc-meta">
+        <span class="jc-tag"><i class="fas fa-user"></i> ${j.assignee||'—'}</span>
+        <span class="jc-tag"><i class="fas fa-user-tie"></i> From: ${j.assignedBy||'—'}</span>
+        ${dl ? `<span class="jc-tag ${dl.over?'deadline-over':dl.warn?'deadline-warn':''}"><i class="fas fa-clock"></i> ${dl.text}</span>` : ''}
+        ${j.reminder && j.deadline ? `<span class="reminder-badge"><i class="fas fa-bell"></i> Reminder set</span>` : ''}
+        ${completedAt ? `<span class="jc-tag" style="color:var(--green)"><i class="fas fa-check"></i> Done ${completedAt}</span>` : ''}
+      </div>
+      <div class="jc-actions">
+        ${status !== 'done' && status !== 'progress' ? `<button class="jc-btn in-progress" onclick="updateStatus('${j.id}','progress')"><i class="fas fa-play"></i> In Progress</button>` : ''}
+        ${status === 'progress' ? `<button class="jc-btn in-progress" disabled style="opacity:.6"><i class="fas fa-spinner fa-spin"></i> In Progress</button>` : ''}
+        ${status !== 'done' ? `<button class="jc-btn complete" onclick="updateStatus('${j.id}','done')"><i class="fas fa-check"></i> Complete</button>` : `<button class="jc-btn" onclick="updateStatus('${j.id}','todo')"><i class="fas fa-undo"></i> Reopen</button>`}
+        <button class="jc-btn" onclick="editJob('${j.id}')"><i class="fas fa-pen"></i> Edit</button>
+        <button class="jc-btn delete" onclick="deleteJob('${j.id}')"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setFilter(f, el) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderJobs();
+}
+
+/* ── JOB ACTIONS ── */
+function updateStatus(id, status) {
+  const update = { status };
+  if (status === 'done') update.completedAt = Date.now();
+  if (status === 'todo' || status === 'progress') update.completedAt = null;
+  DB.ref(DB_REF + '/' + id).update(update).then(() => {
+    showToast(status === 'done' ? 'Job marked complete ✓' : 'Status updated', 'success');
+  });
+}
+
+function deleteJob(id) {
+  if (!confirm('Delete this job?')) return;
+  DB.ref(DB_REF + '/' + id).remove().then(() => showToast('Job deleted', 'info'));
+}
+
+function editJob(id) {
+  const j = jobs.find(x => x.id === id);
+  if (!j) return;
+  editingId = id;
+  document.getElementById('modal-job-title').textContent = 'Edit Job';
+  document.getElementById('j-title').value = j.title || '';
+  document.getElementById('j-notes').value = j.notes || '';
+  document.getElementById('j-assignee').value = j.assignee || '';
+  document.getElementById('j-assignedby').value = j.assignedBy || '';
+  document.getElementById('j-deadline').value = j.deadline ? new Date(j.deadline).toISOString().slice(0,16) : '';
+  document.getElementById('j-reminder').value = j.reminder || '';
+  setPri(j.priority || 'low');
+  document.getElementById('job-modal').classList.add('open');
+}
+
+/* ── NEW JOB MODAL ── */
+function openNewJob() {
+  editingId = null;
+  document.getElementById('modal-job-title').textContent = 'New Job';
+  document.getElementById('j-title').value = '';
+  document.getElementById('j-notes').value = '';
+  document.getElementById('j-assignee').value = '';
+  document.getElementById('j-assignedby').value = getCurrentUser().name;
+  document.getElementById('j-deadline').value = '';
+  document.getElementById('j-reminder').value = '';
+  setPri('low');
+  document.getElementById('job-modal').classList.add('open');
+  setTimeout(() => document.getElementById('j-title').focus(), 100);
+}
+
+function setPri(p) {
+  currentPriority = p;
+  document.querySelectorAll('.pri-opt').forEach(b => b.className = 'pri-opt');
+  const map = {low:'sel-low', medium:'sel-med', high:'sel-high'};
+  document.getElementById('pri-'+p.replace('medium','med')).className = 'pri-opt ' + (map[p]||'sel-low');
+}
+
+function saveJob() {
+  const title = document.getElementById('j-title').value.trim();
+  const assignee = document.getElementById('j-assignee').value;
+  if (!title) { showToast('Job title is required', 'error'); return; }
+  if (!assignee) { showToast('Please assign to a staff member', 'error'); return; }
+
+  const deadlineVal = document.getElementById('j-deadline').value;
+  const data = {
+    title,
+    notes: document.getElementById('j-notes').value.trim(),
+    assignee,
+    assignedBy: document.getElementById('j-assignedby').value,
+    priority: currentPriority,
+    deadline: deadlineVal ? new Date(deadlineVal).toISOString() : null,
+    reminder: document.getElementById('j-reminder').value || null,
+  };
+
+  if (editingId) {
+    DB.ref(DB_REF + '/' + editingId).update(data).then(() => {
+      showToast('Job updated', 'success');
+      closeModal('job-modal');
+    });
+  } else {
+    data.status = 'todo';
+    data.createdAt = Date.now();
+    DB.ref(DB_REF).push(data).then(() => {
+      showToast('Job assigned to ' + assignee, 'success');
+      closeModal('job-modal');
+    });
+  }
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+init();
+</script>
+</body></html>

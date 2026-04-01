@@ -1,0 +1,711 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workflow | CapEye Auto Capital</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+<script src="firebase-config.js"></script><script src="ac-data.js"></script>
+<style>
+:root{--red:#C8102E;--navy:#003DA5;--bg:#f4f6f9;--bg2:#fff;--bg3:#f0f2f6;--border:#e2e6ed;--green:#1a7f37;--orange:#d4600a;--text:#0f1923;--text2:#3d4d5c;--muted:#7a8fa6;--shadow:0 1px 3px rgba(0,0,0,.07),0 4px 16px rgba(0,0,0,.04);--font:'IBM Plex Sans',sans-serif}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh}
+.header{background:#fff;border-bottom:2px solid var(--border);position:sticky;top:0;z-index:200;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.header-top{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:52px;border-bottom:1px solid var(--border)}
+.header-bot{display:flex;align-items:center;padding:0 20px;height:38px;background:var(--bg3);gap:2px;overflow-x:auto}
+.header-bot::-webkit-scrollbar{display:none}
+.logo-img{height:34px;width:auto;object-fit:contain}
+.nav-link{padding:5px 9px;border-radius:5px;font-size:11px;font-weight:600;color:var(--muted);text-decoration:none;transition:all .15s;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.nav-link i{font-size:10px}
+.nav-link:hover,.nav-link.active{background:var(--bg2);color:var(--navy)}
+.user-badge{background:var(--navy);color:#fff;font-weight:700;font-size:10px;padding:4px 10px;border-radius:20px;letter-spacing:1px}
+.main{max-width:1600px;margin:0 auto;padding:24px}
+.dash-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:16px}
+.ds{background:#fff;border:1px solid var(--border);border-top:3px solid var(--dc,var(--navy));border-radius:10px;padding:12px 14px;box-shadow:var(--shadow)}
+.ds-label{font-size:9px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
+.ds-val{font-size:24px;font-weight:800;line-height:1;color:var(--dc,var(--text))}
+.vehicle-selector{background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:20px;box-shadow:var(--shadow)}
+.selector-row{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end}
+.field-label{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:5px}
+.field-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:13px;font-family:var(--font);outline:none}
+.field-input:focus{border-color:var(--navy)}
+.btn{padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:var(--font);transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--navy);color:#fff}.btn-primary:hover{opacity:.9}
+.btn-red{background:var(--red);color:#fff}
+.btn-ghost{background:var(--bg3);border:1px solid var(--border);color:var(--muted)}.btn-ghost:hover{color:var(--text)}
+.btn-amber{background:#f59e0b;color:#fff}
+.btn-green{background:var(--green);color:#fff}
+.btn-sm{padding:5px 11px;font-size:12px}
+.vehicle-info{background:#fff;border:2px solid var(--navy);border-radius:12px;padding:18px;margin-bottom:20px;display:none;box-shadow:var(--shadow)}
+.vi-grid{display:grid;grid-template-columns:auto 1fr 1fr 1fr 1fr auto;gap:16px;align-items:center}
+.reg-plate{font-family:'IBM Plex Mono',monospace;font-weight:800;font-size:22px;letter-spacing:2px;background:#f5c518;color:#000;padding:6px 14px;border-radius:6px;display:inline-block}
+.vi-label{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:3px}
+.vi-val{font-size:14px;font-weight:600}
+.vi-actions{display:flex;gap:5px;flex-wrap:wrap}
+.stages-header{display:grid;gap:3px;margin-bottom:3px}
+.stage-label{font-size:8px;text-align:center;color:var(--muted);font-weight:600;letter-spacing:.3px;text-transform:uppercase;padding:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-bar{display:grid;gap:3px;margin-bottom:16px}
+.stage-dot{height:8px;border-radius:4px;background:var(--bg3);cursor:pointer;transition:all .2s}
+.stage-dot.completed{background:var(--green)}
+.stage-form{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden;display:none;box-shadow:var(--shadow);margin-bottom:24px}
+.stage-form-header{padding:16px 20px;border-bottom:1px solid var(--border);background:var(--bg3);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.stage-number{font-size:10px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+.stage-name-title{font-size:20px;font-weight:800}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:20px}
+.form-field{display:flex;flex-direction:column;gap:5px}
+.form-field.full{grid-column:1/-1}
+.form-label{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
+.form-control{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:13px;font-family:var(--font);outline:none;resize:vertical;width:100%}
+.form-control:focus{border-color:var(--navy)}
+.checkbox-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)}
+.checkbox-row:last-child{border-bottom:none}
+.checkbox-row input{width:15px;height:15px;accent-color:var(--navy)}
+.aa-section{margin-bottom:14px}
+.aa-section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--navy);margin-bottom:7px;padding-bottom:4px;border-bottom:2px solid var(--border)}
+.aa-item{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--bg3)}
+.aa-item:last-child{border-bottom:none}
+.aa-item-label{font-size:12px;color:var(--text2);flex:1}
+.aa-btns{display:flex;gap:3px}
+.aa-btn{padding:3px 8px;border-radius:4px;border:1px solid var(--border);font-size:10px;font-weight:700;cursor:pointer;background:#fff;color:var(--muted);font-family:var(--font)}
+.aa-btn.g.active{background:#d1fae5;border-color:#10b981;color:#065f46}
+.aa-btn.a.active{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+.aa-btn.r.active{background:#fee2e2;border-color:#ef4444;color:#991b1b}
+.aa-btn.na.active{background:#e2e8f0;border-color:#94a3b8;color:#475569}
+.handover-banner{padding:11px 20px;background:rgba(26,127,55,.08);border-bottom:1px solid rgba(26,127,55,.2);display:flex;align-items:center;gap:10px;font-size:13px}
+.pipeline-card{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.search-bar{display:flex;gap:8px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.search-input-sm{flex:1;min-width:160px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;font-family:var(--font);outline:none}
+.ac-table{width:100%;border-collapse:collapse;font-size:13px}
+.ac-table th{padding:10px 12px;text-align:left;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1px solid var(--border);background:#fff;white-space:nowrap}
+.ac-table td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text2)}
+.ac-table tr:hover td{background:var(--bg3);cursor:pointer}
+.stage-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:6px;font-size:11px;font-weight:700}
+.sec{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:20px 0 10px;display:flex;align-items:center;gap:10px}
+.sec::after{content:'';flex:1;height:1px;background:var(--border)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)}
+.modal-box{background:#fff;border-radius:14px;width:100%;max-width:580px;max-height:90vh;overflow-y:auto;animation:popIn .2s ease;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+@keyframes popIn{from{transform:scale(.94) translateY(16px);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-hdr{padding:18px 22px;border-bottom:1px solid var(--border);background:var(--bg3);display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:1}
+.modal-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.modal-title{font-size:17px;font-weight:800}
+.modal-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.modal-body{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;background:var(--bg3)}
+.section-label{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.vehicle-strip{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.vs-reg{font-family:'IBM Plex Mono',monospace;font-weight:800;font-size:15px;letter-spacing:1px;background:#f5c518;color:#000;padding:4px 10px;border-radius:5px;white-space:nowrap}
+.ho-tabs{display:flex;gap:6px;margin-bottom:10px}
+.ho-tab{padding:6px 14px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid var(--border);background:var(--bg3);color:var(--muted);transition:all .2s}
+.ho-tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.ho-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.ho-card{background:var(--bg3);border:2px solid var(--border);border-radius:9px;padding:9px 7px;cursor:pointer;transition:all .2s;text-align:center}
+.ho-card:hover{border-color:rgba(0,61,165,.4)}
+.ho-card.selected{border-color:var(--green);background:rgba(26,127,55,.08)}
+.ho-card .hc-icon{font-size:18px;margin-bottom:3px}
+.ho-card .hc-name{font-size:11px;font-weight:700;line-height:1.2}
+.ho-card .hc-role{font-size:10px;color:var(--muted);margin-top:2px}
+.ho-card .hc-suggest{font-size:9px;color:var(--green);margin-top:2px}
+.priority-row{display:flex;gap:8px}
+.pri-opt{flex:1;text-align:center;padding:9px 6px;background:var(--bg3);border:2px solid var(--border);border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;transition:all .2s;user-select:none}
+.pri-opt.sel-low{border-color:var(--green);background:rgba(26,127,55,.08)}
+.pri-opt.sel-med{border-color:#f59e0b;background:rgba(245,158,11,.08)}
+.pri-opt.sel-high{border-color:var(--red);background:rgba(200,16,46,.08)}
+.action-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:3000;display:none;align-items:center;justify-content:center;padding:16px}
+.action-modal-overlay.open{display:flex}
+.action-modal{background:#fff;border-radius:12px;width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.am-hdr{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.am-title{font-size:15px;font-weight:700}
+.am-close{background:none;border:none;font-size:16px;color:var(--muted);cursor:pointer}
+.am-body{padding:18px 20px}
+.am-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+.form-row{margin-bottom:12px}
+.form-row label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:5px;display:block}
+.form-row select,.form-row textarea,.form-row input{width:100%;padding:8px 11px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:var(--font);color:var(--text);background:var(--bg3)}
+.toast-msg{position:fixed;bottom:24px;right:24px;border-radius:10px;z-index:9999;font-size:13px;font-weight:700;padding:12px 20px;display:flex;align-items:center;gap:8px;animation:popIn .2s ease;max-width:340px;color:#fff;box-shadow:0 4px 20px rgba(0,0,0,.2)}
+.urgent-dot{width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block;vertical-align:middle;margin-left:4px}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="header-top">
+    <img class="logo-img" src="./auto-capital-logo.png" alt="Auto Capital" onerror="this.style.opacity=0">
+    <span id="userBadge" class="user-badge">Auto Capital</span>
+  </div>
+  <div class="header-bot">
+    <a class="nav-link" href="index.html"><i class="fas fa-gauge-high"></i> Dashboard</a>
+    <a class="nav-link active" href="workflow.html"><i class="fas fa-arrows-rotate"></i> Workflow</a>
+    <a class="nav-link" href="inventory.html"><i class="fas fa-car"></i> Inventory</a>
+    <a class="nav-link" href="alerts.html"><i class="fas fa-bell"></i> Alerts</a>
+    <a class="nav-link" href="analytics.html"><i class="fas fa-chart-bar"></i> Analytics</a>
+    <a class="nav-link" href="keys.html"><i class="fas fa-key"></i> Keys</a>
+    <a class="nav-link" href="auction.html"><i class="fas fa-gavel"></i> Auction</a>
+    <a class="nav-link" href="accessories.html"><i class="fas fa-wrench"></i> Accessories</a>
+    <a class="nav-link" href="staff-jobs.html"><i class="fas fa-list-check"></i> Staff Jobs</a>
+    <a class="nav-link" href="aftersales.html"><i class="fas fa-headset"></i> Aftersales</a>
+    <a class="nav-link" href="audit.html"><i class="fas fa-list-check"></i> Audit</a>
+    <a class="nav-link" href="team.html"><i class="fas fa-users"></i> Team</a>
+    <a class="nav-link" href="admin.html"><i class="fas fa-cog"></i> Admin</a>
+  </div>
+</header>
+<main class="main">
+  <div style="margin-bottom:16px"><h1 style="font-size:22px;font-weight:800">Vehicle Workflow</h1><p style="color:var(--muted);font-size:13px;margin-top:3px">Select a vehicle to begin or continue through the preparation pipeline</p></div>
+  <div class="dash-strip" id="dashStrip"></div>
+  <div class="vehicle-selector">
+    <div class="selector-row">
+      <div><div class="field-label">Select from Stock</div><select class="field-input" id="vehicleSelect" onchange="if(this.value)loadVehicle(this.value)"><option value="">— Choose a vehicle —</option></select></div>
+      <div><div class="field-label">Search by Stock No</div><input class="field-input" id="stockNoInput" placeholder="e.g. 14245" onkeydown="if(event.key==='Enter')searchVehicle()"></div>
+      <div><div class="field-label">Search by Registration</div><input class="field-input" id="regInput" placeholder="e.g. KJ24ZSO" onkeydown="if(event.key==='Enter')searchVehicle()"></div>
+      <div><button class="btn btn-primary" onclick="searchVehicle()"><i class="fas fa-search"></i> Load Vehicle</button></div>
+    </div>
+  </div>
+  <div class="vehicle-info" id="vehicleInfo">
+    <div class="vi-grid">
+      <div><div class="reg-plate" id="viReg">—</div></div>
+      <div><div class="vi-label">Vehicle</div><div class="vi-val" id="viVehicle">—</div></div>
+      <div><div class="vi-label">Location</div><div class="vi-val" id="viLocation">—</div></div>
+      <div><div class="vi-label">Status</div><div class="vi-val" id="viStatus">—</div></div>
+      <div><div class="vi-label">Price</div><div class="vi-val" id="viPrice">—</div></div>
+      <div class="vi-actions">
+        <button class="btn btn-ghost btn-sm" onclick="prevStage()"><i class="fas fa-chevron-left"></i></button>
+        <button class="btn btn-ghost btn-sm" onclick="nextStage()"><i class="fas fa-chevron-right"></i></button>
+        <button class="btn btn-amber btn-sm" id="urgentBtn" onclick="toggleUrgentCurrent()"><i class="fas fa-fire"></i> Urgent</button>
+        <button class="btn btn-ghost btn-sm" onclick="openSkipModal()"><i class="fas fa-forward"></i> Skip</button>
+        <button class="btn btn-ghost btn-sm" onclick="openSendBackModal()"><i class="fas fa-undo"></i> Send Back</button>
+        <button class="btn btn-ghost btn-sm" onclick="if(currentVehicle)location.href='vehicle-overview.html?reg='+currentVehicle.registration"><i class="fas fa-eye"></i> History</button>
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <div class="stages-header" id="stageLabels"></div>
+      <div class="stage-bar" id="stageDots"></div>
+    </div>
+  </div>
+  <div class="stage-form" id="stageForm">
+    <div class="stage-form-header">
+      <div><div class="stage-number" id="formStageNum">STAGE 1</div><div class="stage-name-title" id="formStageName">Intake</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" onclick="prevStage()"><i class="fas fa-chevron-left"></i> Prev</button>
+        <button class="btn btn-green btn-sm" onclick="openHandoverModal()"><i class="fas fa-check"></i> Complete &amp; Hand Over</button>
+        <button class="btn btn-ghost btn-sm" onclick="saveProgress()"><i class="fas fa-save"></i> Save</button>
+        <button class="btn btn-ghost btn-sm" onclick="nextStage()">Next <i class="fas fa-chevron-right"></i></button>
+      </div>
+    </div>
+    <div id="handoverBannerArea"></div>
+    <div id="stageFormBody"></div>
+  </div>
+  <div class="sec"><i class="fas fa-stream" style="color:var(--navy)"></i> Full Pipeline</div>
+  <div class="pipeline-card">
+    <div class="search-bar">
+      <input class="search-input-sm" id="pipeSearch" placeholder="Search reg, stock no, make..." oninput="renderPipeline()">
+      <select class="search-input-sm" id="pipeStageFilter" style="flex:0 0 180px" onchange="renderPipeline()"><option value="">All Stages</option></select>
+      <button class="btn btn-ghost btn-sm" onclick="renderPipeline()"><i class="fas fa-refresh"></i></button>
+    </div>
+    <div style="overflow-x:auto"><table class="ac-table">
+      <thead><tr><th>Stock No</th><th>Reg</th><th>Vehicle</th><th>Location</th><th>Price</th><th>Stage</th><th>Time in Stage</th><th>Last Handover</th><th>Progress</th><th></th></tr></thead>
+      <tbody id="pipelineBody"></tbody>
+    </table></div>
+  </div>
+</main>
+
+<!-- HANDOVER MODAL -->
+<div id="handoverModal" class="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <div class="modal-icon" style="background:rgba(26,127,55,.12)"><i class="fas fa-handshake" style="color:var(--green)"></i></div>
+      <div><div class="modal-title">Complete Stage &amp; Hand Over</div><div class="modal-sub" id="hoModalSub"></div></div>
+    </div>
+    <div class="modal-body">
+      <div class="vehicle-strip" id="hoVehicleStrip"></div>
+      <div><div class="section-label">Stage History</div><div id="stageHistorySummary" style="font-size:12px;max-height:110px;overflow-y:auto"></div></div>
+      <div><div class="section-label">What Happens Next</div><div id="whatsNextContent"></div></div>
+      <div>
+        <div class="section-label">Hand Over To</div>
+        <div class="ho-tabs"><button class="ho-tab active" id="tabPerson" onclick="setHoTab('person')">Person</button><button class="ho-tab" id="tabDept" onclick="setHoTab('dept')">Department</button></div>
+        <div id="panelPerson"><div class="ho-grid" id="personGrid"></div></div>
+        <div id="panelDept" style="display:none"><div class="ho-grid" id="deptGrid"></div></div>
+      </div>
+      <div><div class="section-label">Priority</div>
+        <div class="priority-row">
+          <div class="pri-opt" onclick="setPri('normal',this)">🟢 Normal</div>
+          <div class="pri-opt" onclick="setPri('urgent',this)">🟡 Urgent</div>
+          <div class="pri-opt" onclick="setPri('critical',this)">🔴 Critical</div>
+        </div>
+      </div>
+      <div><div class="section-label">Handover Note</div><textarea class="form-control" id="hoNote" rows="2" placeholder="Instructions for next person..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeHandoverModal()">Cancel</button>
+      <button class="btn btn-green" onclick="confirmHandover()"><i class="fas fa-check"></i> Confirm Handover</button>
+    </div>
+  </div>
+</div>
+
+<!-- SKIP MODAL -->
+<div class="action-modal-overlay" id="skipModal">
+  <div class="action-modal">
+    <div class="am-hdr"><div class="am-title"><i class="fas fa-forward" style="color:#f59e0b"></i> Skip Stage</div><button class="am-close" onclick="closeActionModal('skipModal')"><i class="fas fa-times"></i></button></div>
+    <div class="am-body">
+      <div style="padding:10px;background:#fff3cd;border-radius:8px;font-size:12px;color:#856404;margin-bottom:12px"><i class="fas fa-exclamation-triangle"></i> Skipping is logged in the audit trail and requires a reason.</div>
+      <div class="form-row"><label>Skip To Stage</label><select id="skipTarget"></select></div>
+      <div class="form-row"><label>Reason (Required)</label><textarea id="skipReason" rows="3" placeholder="Why is this stage being skipped?"></textarea></div>
+    </div>
+    <div class="am-footer"><button class="btn btn-ghost btn-sm" onclick="closeActionModal('skipModal')">Cancel</button><button class="btn btn-amber btn-sm" onclick="confirmSkip()"><i class="fas fa-forward"></i> Skip</button></div>
+  </div>
+</div>
+
+<!-- SEND BACK MODAL -->
+<div class="action-modal-overlay" id="sendBackModal">
+  <div class="action-modal">
+    <div class="am-hdr"><div class="am-title"><i class="fas fa-undo" style="color:var(--red)"></i> Send Back</div><button class="am-close" onclick="closeActionModal('sendBackModal')"><i class="fas fa-times"></i></button></div>
+    <div class="am-body">
+      <div class="form-row"><label>Send Back To</label><select id="sendBackTarget"></select></div>
+      <div class="form-row"><label>Reason (Required)</label><textarea id="sendBackReason" rows="3" placeholder="Why is this vehicle being sent back?"></textarea></div>
+    </div>
+    <div class="am-footer"><button class="btn btn-ghost btn-sm" onclick="closeActionModal('sendBackModal')">Cancel</button><button class="btn btn-red btn-sm" onclick="confirmSendBack()"><i class="fas fa-undo"></i> Send Back</button></div>
+  </div>
+</div>
+
+<script src="firebase-init.js"></script>
+<script>
+const vehicles=getVehicles();
+let currentVehicle=null,currentStageIdx=0,hoTarget=null,hoTargetType='person',hoPriority='normal';
+const SC=AC_WORKFLOW_STAGES.length;
+const DI={Workshop:'🔧',Valeting:'🧹',Sales:'🤝',Advertising:'📢',Finance:'💰',Management:'👔',Bodyshop:'🎨',Intake:'📋'};
+
+function init(){
+  const sel=document.getElementById('vehicleSelect');
+  vehicles.forEach(v=>{const o=document.createElement('option');o.value=v.stockNo;o.textContent=v.stockNo+' — '+v.registration+' — '+v.make+' '+v.model;sel.appendChild(o);});
+  const sf=document.getElementById('pipeStageFilter');
+  AC_WORKFLOW_STAGES.forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent='Stage '+s.id+': '+s.name;sf.appendChild(o);});
+  const p=new URLSearchParams(window.location.search);const s=p.get('stock');
+  if(s){document.getElementById('stockNoInput').value=s;searchVehicle();}
+  buildDash();renderPipeline();
+}
+
+function buildDash(){
+  const V=vehicles;
+  const kpis=[
+    {l:'Total Active',v:V.filter(x=>x.status!=='Sold').length,c:'var(--navy)'},
+    {l:'Blocked',v:V.filter(x=>x.blocked).length,c:'var(--red)'},
+    {l:'Urgent',v:V.filter(x=>x.urgent).length,c:'var(--red)'},
+    {l:'Ready for Sale',v:V.filter(x=>x.workflowStage==='Ready for Sale').length,c:'#0891b2'},
+    {l:'Advertising',v:V.filter(x=>x.workflowStage==='Advertising').length,c:'#8b5cf6'},
+    {l:'Stock Value',v:'£'+Math.round(V.filter(x=>x.price>0).reduce((s,x)=>s+x.price,0)/1000)+'k',c:'var(--green)'},
+    {l:'Avg Days',v:Math.round(V.reduce((s,x)=>s+(x.daysInStock||0),0)/Math.max(V.length,1))+'d',c:'var(--navy)'}
+  ];
+  document.getElementById('dashStrip').innerHTML=kpis.map(k=>'<div class="ds" style="--dc:'+k.c+'"><div class="ds-label">'+k.l+'</div><div class="ds-val">'+k.v+'</div></div>').join('');
+}
+
+function searchVehicle(){
+  const stock=document.getElementById('stockNoInput').value.trim().toUpperCase();
+  const reg=document.getElementById('regInput').value.trim().toUpperCase();
+  const sel=document.getElementById('vehicleSelect').value;
+  let v=stock?vehicles.find(x=>x.stockNo.toUpperCase()===stock):reg?vehicles.find(x=>x.registration.toUpperCase()===reg):sel?vehicles.find(x=>x.stockNo===sel):null;
+  if(v)loadVehicle(v.stockNo);else showToast('Vehicle not found','#ef4444');
+}
+
+function loadVehicle(stockNo){
+  currentVehicle=vehicles.find(v=>v.stockNo===stockNo);
+  if(!currentVehicle)return;
+  document.getElementById('vehicleSelect').value=stockNo;
+  document.getElementById('vehicleInfo').style.display='block';
+  document.getElementById('viReg').textContent=currentVehicle.registration;
+  document.getElementById('viVehicle').textContent=currentVehicle.make+' '+currentVehicle.model+' '+(currentVehicle.variant||'');
+  document.getElementById('viLocation').textContent=currentVehicle.location||'—';
+  document.getElementById('viStatus').textContent=currentVehicle.status||'—';
+  document.getElementById('viPrice').textContent=currentVehicle.price?formatGBP(currentVehicle.price):'—';
+  const ub=document.getElementById('urgentBtn');
+  if(currentVehicle.urgent){ub.style.background='var(--red)';ub.innerHTML='<i class="fas fa-fire"></i> URGENT';}
+  else{ub.style.background='#f59e0b';ub.innerHTML='<i class="fas fa-fire"></i> Urgent';}
+  const wf=getWorkflow(stockNo);
+  const done=Object.keys(wf).map(Number).filter(n=>wf[n]&&wf[n].completed);
+  const next=done.length?Math.max(...done)+1:1;
+  currentStageIdx=Math.min(next,SC)-1;
+  if(!wf[currentStageIdx+1]){wf[currentStageIdx+1]={startedAt:new Date().toISOString()};saveWorkflow(stockNo,wf);}
+  renderStageDots(done);showStageForm(currentStageIdx);
+  document.getElementById('vehicleInfo').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function renderStageDots(done){
+  const cols=SC;
+  const sh=document.getElementById('stageLabels'),sd=document.getElementById('stageDots');
+  sh.style.gridTemplateColumns='repeat('+cols+',1fr)';
+  sd.style.gridTemplateColumns='repeat('+cols+',1fr)';
+  sh.innerHTML=AC_WORKFLOW_STAGES.map(s=>'<div class="stage-label">'+s.name+'</div>').join('');
+  sd.innerHTML=AC_WORKFLOW_STAGES.map((s,i)=>{
+    const isDone=done.includes(s.id),isCurrent=i===currentStageIdx;
+    const bg=isDone?s.color:isCurrent?s.color:'var(--bg3)';
+    const extra=isCurrent&&!isDone?'box-shadow:0 0 8px '+s.color+';outline:2px solid '+s.color:'';
+    return '<div class="stage-dot '+(isDone?'completed':'')+'" style="background:'+bg+';'+extra+'" title="Stage '+s.id+': '+s.name+(s.optional?' (Optional)':'')+'" onclick="jumpToStage('+i+')"></div>';
+  }).join('');
+}
+
+function jumpToStage(idx){currentStageIdx=idx;const wf=getWorkflow(currentVehicle.stockNo);renderStageDots(Object.keys(wf).map(Number).filter(n=>wf[n]&&wf[n].completed));showStageForm(idx);}
+function prevStage(){if(currentStageIdx>0){currentStageIdx--;jumpToStage(currentStageIdx);}}
+function nextStage(){if(currentStageIdx<SC-1){currentStageIdx++;jumpToStage(currentStageIdx);}}
+
+function showStageForm(idx){
+  const stage=AC_WORKFLOW_STAGES[idx];
+  document.getElementById('stageForm').style.display='block';
+  document.getElementById('formStageNum').textContent='STAGE '+stage.id+' OF '+SC+' — '+stage.dept.toUpperCase()+(stage.optional?' · OPTIONAL':'');
+  document.getElementById('formStageName').textContent=stage.name;
+  const wf=getWorkflow(currentVehicle.stockNo);
+  const data=wf[stage.id]||{};
+  document.getElementById('stageFormBody').innerHTML=buildForm(stage,data);
+  const ho=getHandover(currentVehicle.stockNo,stage.id);
+  const area=document.getElementById('handoverBannerArea');
+  if(ho&&data.completed){
+    area.innerHTML='<div class="handover-banner"><i class="fas fa-check-circle" style="color:var(--green);font-size:16px"></i><span><strong>Stage complete</strong> · Handed to <strong>'+ho.toName+'</strong>'+(ho.priority&&ho.priority!=='normal'?' ['+ho.priority.toUpperCase()+']':'')+(ho.note?' · <em style="color:var(--muted)">'+ho.note+'</em>':'')+'</span><span style="margin-left:auto;color:var(--muted);font-size:11px">'+new Date(ho.ts).toLocaleString('en-GB')+'</span></div>';
+  }else{area.innerHTML='';}
+}
+
+function buildForm(stage,ex){
+  const v=k=>ex[k]||'';
+  const ck=k=>ex[k]?'checked':'';
+  const staffSel=(dept)=>AC_STAFF.filter(s=>!dept||s.dept===dept).map(s=>'<option'+(v('assignedTo')===s.name?' selected':'')+'>'+s.name+' ('+s.role+')</option>').join('');
+  let f='<div class="form-grid">';
+
+  if(stage.id===1){
+    f+='<div class="form-field"><div class="form-label">Date In</div><input class="form-control" type="date" id="f_dateIn" value="'+(v('dateIn')||new Date().toISOString().split('T')[0])+'"></div>';
+    f+='<div class="form-field"><div class="form-label">Location</div><select class="form-control" id="f_location">'+AC_LOCATIONS.map(l=>'<option'+(v('location')===l?' selected':'')+'>'+l+'</option>').join('')+'</select></div>';
+    f+='<div class="form-field full"><div class="form-label">Vehicle Notes</div><textarea class="form-control" id="f_notes" rows="3" placeholder="General condition, issues noticed...">'+v('notes')+'</textarea></div>';
+    f+='<div class="form-field full"><div class="form-label">Dent Repair Required?</div><select class="form-control" id="f_dentRepair"><option value="no"'+(v('dentRepair')==='no'?' selected':'')+'>No — proceed to Mechanical</option><option value="yes"'+(v('dentRepair')==='yes'?' selected':'')+'>Yes — assign to Jay (Dentmaster)</option></select></div>';
+    f+='<div class="form-field full"><div class="form-label">Photos — All Sides</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">';
+    ['Front','Rear','Offside','Nearside','Interior','Dashboard'].forEach(side=>{f+='<label style="aspect-ratio:4/3;border:2px dashed var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-direction:column;gap:4px;font-size:10px;color:var(--muted)"><i class="fas fa-camera" style="font-size:16px"></i>'+side+'<input type="file" accept="image/*" style="display:none"></label>';});
+    f+='</div></div>';
+  } else if(stage.id===2){
+    f+='<div class="form-field full"><div class="form-label">Imperfections Found</div><textarea class="form-control" id="f_imperfections" rows="4" placeholder="Describe all bodywork issues...">'+v('imperfections')+'</textarea></div>';
+    f+='<div class="form-field"><div class="form-label">Predicted Repair Cost (£)</div><input class="form-control" type="number" id="f_cost" value="'+v('cost')+'" placeholder="e.g. 450"></div>';
+    f+='<div class="form-field"><div class="form-label">Dent Repair Required?</div><select class="form-control" id="f_dentRepair"><option value="no"'+(v('dentRepair')==='no'?' selected':'')+'>No — skip to Mechanical</option><option value="yes"'+(v('dentRepair')==='yes'?' selected':'')+'>Yes — trigger Dent Repair (Jay)</option></select></div>';
+  } else if(stage.id===3){
+    f+='<div class="form-field full"><div class="form-label">Dents to Repair</div><textarea class="form-control" id="f_dents" rows="3" placeholder="Location and severity of each dent...">'+v('dents')+'</textarea></div>';
+    f+='<div class="form-field"><div class="form-label">PDR Viable?</div><select class="form-control" id="f_pdr"><option>Yes — PDR viable</option><option>No — Conventional repair</option><option>Partial — Mix of both</option></select></div>';
+    f+='<div class="form-field"><div class="form-label">Cost (£)</div><input class="form-control" type="number" id="f_cost" value="'+v('cost')+'"></div>';
+    f+='<div class="form-field full"><div class="form-label">Notes</div><textarea class="form-control" id="f_notes" rows="2">'+v('notes')+'</textarea></div>';
+  } else if(stage.id===4){
+    f+='<div class="form-field"><div class="form-label">Assigned Mechanic</div><select class="form-control" id="f_mechanic">'+AC_STAFF.filter(s=>s.dept==='Workshop').map(s=>'<option'+(v('mechanic')===s.name?' selected':'')+'>'+s.name+'</option>').join('')+'</select></div>';
+    f+='<div class="form-field"><div class="form-label">Estimated Cost (£)</div><input class="form-control" type="number" id="f_cost" value="'+v('cost')+'"></div>';
+    f+='<div class="form-field full"><div class="form-label">Parts Required</div><select class="form-control" id="f_parts" multiple style="height:80px">'+AC_PARTS.map(x=>'<option>'+x+'</option>').join('')+'</select></div>';
+    f+='<div class="form-field full"><div class="form-label">MOT Advisory Items</div><textarea class="form-control" id="f_motAdvisory" rows="2" placeholder="List any MOT advisories...">'+v('motAdvisory')+'</textarea></div>';
+    f+='<div class="form-field full"><div class="form-label">Workshop Notes</div><textarea class="form-control" id="f_notes" rows="2">'+v('notes')+'</textarea></div>';
+    f+='</div><div style="padding:0 20px 20px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--navy);margin-bottom:12px;padding-bottom:6px;border-bottom:2px solid var(--border)">AA Comprehensive Inspection Checklist</div>';
+    Object.entries(AA_INSPECTION_CHECKLIST).forEach(([section,items])=>{
+      f+='<div class="aa-section"><div class="aa-section-title">'+section+'</div>';
+      items.forEach(item=>{f+='<div class="aa-item"><span class="aa-item-label">'+item+'</span><div class="aa-btns"><button class="aa-btn g" onclick="setAA(this,\'g\')" title="Green">✓</button><button class="aa-btn a" onclick="setAA(this,\'a\')" title="Amber">⚠</button><button class="aa-btn r" onclick="setAA(this,\'r\')" title="Red">✗</button><button class="aa-btn na" onclick="setAA(this,\'na\')" title="N/A">N/A</button></div></div>';});
+      f+='</div>';
+    });
+    f+='</div>';
+    return f;
+  } else if(stage.id===5){
+    f+='<div class="form-field"><div class="form-label">External Supplier</div><input class="form-control" id="f_supplier" value="'+v('supplier')+'" placeholder="e.g. BPS Motors, Main Dealer..."></div>';
+    f+='<div class="form-field"><div class="form-label">Reason</div><input class="form-control" id="f_extReason" value="'+v('extReason')+'" placeholder="e.g. Specialist diagnostic..."></div>';
+    f+='<div class="form-field"><div class="form-label">Predicted Return Date</div><input class="form-control" type="date" id="f_returnPred" value="'+v('returnPred')+'"></div>';
+    f+='<div class="form-field"><div class="form-label">Confirmed Return Date</div><input class="form-control" type="date" id="f_returnConf" value="'+v('returnConf')+'"></div>';
+    f+='<div class="form-field full"><div class="form-label">Notes</div><textarea class="form-control" id="f_notes" rows="2">'+v('notes')+'</textarea></div>';
+    f+='<div class="form-field full"><div style="padding:10px;background:#fff3cd;border-radius:8px;font-size:12px;color:#856404"><i class="fas fa-info-circle"></i> All external movements require Keith Hardy authorisation.</div></div>';
+  } else if(stage.id===6){
+    f+='<div class="form-field"><div class="form-label">Assigned Valeter</div><select class="form-control" id="f_valeter">'+AC_STAFF.filter(s=>s.dept==='Valeting').map(s=>'<option>'+s.name+'</option>').join('')+'</select></div>';
+    f+='<div class="form-field full"><div class="form-label">Before Photos (6)</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">';
+    for(let n=1;n<=6;n++)f+='<label style="aspect-ratio:4/3;border:2px dashed #f59e0b;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-direction:column;gap:4px;font-size:10px;color:var(--muted)"><i class="fas fa-camera" style="font-size:16px;color:#f59e0b"></i>Before '+n+'<input type="file" accept="image/*" style="display:none"></label>';
+    f+='</div></div><div class="form-field full"><div class="form-label">After Photos (6)</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">';
+    for(let n=1;n<=6;n++)f+='<label style="aspect-ratio:4/3;border:2px dashed var(--green);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-direction:column;gap:4px;font-size:10px;color:var(--muted)"><i class="fas fa-camera" style="font-size:16px;color:var(--green)"></i>After '+n+'<input type="file" accept="image/*" style="display:none"></label>';
+    f+='</div></div><div class="form-field full"><div class="form-label">All valeting complete?</div><select class="form-control" id="f_valetDone"><option value="yes">Yes — ready for Advertising</option><option value="no">No — needs more work</option></select></div>';
+  } else if(stage.id===7){
+    f+='<div class="form-field full"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
+    [['f_turntable','Turntable Video ✓'],['f_walkaround','Walk-around Video ✓'],['f_images','Images ✓'],['f_touchups','Touch-ups ✓']].forEach(([id,label])=>{f+='<label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;cursor:pointer;background:var(--bg3)"><input type="checkbox" id="'+id+'" '+ck(id)+' style="width:16px;height:16px;accent-color:var(--navy)"><span style="font-size:13px;font-weight:600">'+label+'</span></label>';});
+    f+='</div></div>';
+    f+='<div class="form-field"><div class="form-label">Assigned To</div><select class="form-control" id="f_adAssigned">'+AC_STAFF.filter(s=>s.dept==='Advertising').map(s=>'<option>'+s.name+'</option>').join('')+'</select></div>';
+    f+='<div class="form-field"><div class="form-label">Ismael — Confirm Live</div><select class="form-control" id="f_liveConfirm"><option value="">Pending confirmation</option><option value="yes"'+(v('liveConfirm')==='yes'?' selected':'')+'>✓ Confirmed Live Online</option></select></div>';
+  } else if(stage.id===8){
+    f+='<div class="form-field full"><div class="form-label">Documentation Checklist</div><div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px">';
+    [['doc_v5','V5 Logbook'],['doc_service','Service History'],['doc_spare_key','Spare Key'],['doc_mot','MOT Certificate'],['doc_hpi','HPI Clear'],['doc_advertised','Advertised']].forEach(([id,label])=>{f+='<div class="checkbox-row"><input type="checkbox" id="'+id+'" '+ck(id)+'><label for="'+id+'" style="font-size:13px;font-weight:500">'+label+'</label></div>';});
+    f+='</div></div><div class="form-field full"><div class="form-label">Notes</div><textarea class="form-control" id="f_notes" rows="2">'+v('notes')+'</textarea></div>';
+  } else if(stage.id===9){
+    f+='<div class="form-field"><div class="form-label">Customer Name</div><input class="form-control" id="f_customerName" value="'+v('customerName')+'" placeholder="Full name"></div>';
+    f+='<div class="form-field"><div class="form-label">Driving Licence Number</div><input class="form-control" id="f_licenceNo" value="'+v('licenceNo')+'" placeholder="e.g. SMITH801212AB9IJ"></div>';
+    f+='<div class="form-field"><div class="form-label">Licence Expiry Date</div><input class="form-control" type="date" id="f_licenceExpiry" value="'+v('licenceExpiry')+'"></div>';
+    f+='<div class="form-field"><div class="form-label">Sales Staff</div><select class="form-control" id="f_salesStaff">'+AC_STAFF.filter(s=>s.dept==='Sales').map(s=>'<option'+(v('salesStaff')===s.name?' selected':'')+'>'+s.name+'</option>').join('')+'</select></div>';
+    f+='<div class="form-field full"><div class="form-label">Notes</div><textarea class="form-control" id="f_notes" rows="2">'+v('notes')+'</textarea></div>';
+  } else if(stage.id===10){
+    f+='<div class="form-field full"><div style="padding:14px;background:rgba(26,127,55,.08);border:1px solid rgba(26,127,55,.3);border-radius:8px;font-size:13px;font-weight:600;color:var(--green)"><i class="fas fa-check-circle"></i> Vehicle ready for sale — confirm all pre-sale checks are complete.</div></div>';
+    f+='<div class="form-field full"><div class="form-label">Final Notes</div><textarea class="form-control" id="f_notes" rows="2">'+v('notes')+'</textarea></div>';
+  } else if(stage.id===11){
+    f+='<div class="form-field"><div class="form-label">Sold Date</div><input class="form-control" type="date" id="f_soldDate" value="'+(v('soldDate')||new Date().toISOString().split('T')[0])+'"></div>';
+    f+='<div class="form-field"><div class="form-label">Sold By</div><select class="form-control" id="f_soldBy">'+AC_STAFF.filter(s=>s.dept==='Sales'||s.dept==='Management').map(s=>'<option '+(v('soldBy')===s.name?'selected':'')+'>'+s.name+'</option>').join('')+'</select></div>';
+    f+='<div class="form-field"><div class="form-label">Sale Price (£)</div><input class="form-control" type="number" id="f_salePrice" value="'+v('salePrice')+'" placeholder="Final agreed sale price"></div>';
+    f+='<div class="form-field"><div class="form-label">Finance or Cash?</div><select class="form-control" id="f_financeType"><option value="cash" '+(v('financeType')==='cash'||!v('financeType')?'selected':'')+'>Cash</option><option value="hp" '+(v('financeType')==='hp'?'selected':'')+'>Finance — HP</option><option value="pcp" '+(v('financeType')==='pcp'?'selected':'')+'>Finance — PCP</option><option value="lease" '+(v('financeType')==='lease'?'selected':'')+'>Finance — Lease</option></select></div>';
+    f+='<div class="form-field full" id="finance-fields" style="'+(v('financeType')&&v('financeType')!=='cash'?'':'display:none')+'"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;background:var(--bg3);padding:12px;border-radius:8px;border:1px solid var(--border)">';
+    f+='<div><div class="form-label">Finance Provider</div><input class="form-control" id="f_financeProvider" value="'+v('financeProvider')+'" placeholder="e.g. Black Horse, Close Bros..."></div>';
+    f+='<div><div class="form-label">Deposit (£)</div><input class="form-control" type="number" id="f_deposit" value="'+v('deposit')+'"></div>';
+    f+='<div><div class="form-label">Monthly Payment (£)</div><input class="form-control" type="number" id="f_monthly" value="'+v('monthly')+'"></div>';
+    f+='<div><div class="form-label">Term (months)</div><input class="form-control" type="number" id="f_term" value="'+v('term')+'" placeholder="e.g. 36"></div>';
+    f+='<div><div class="form-label">Finance Commission (£)</div><input class="form-control" type="number" id="f_financeComm" value="'+v('financeComm')+'" placeholder="Commission earned"></div>';
+    f+='</div></div>';
+    // Accessories & Warranties
+    f+='<div class="form-field full"><div class="form-label" style="margin-bottom:10px">Accessories &amp; Warranties Sold</div>';
+    f+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">';
+    const SOLD_PRODUCTS = [
+      {id:'prod_warranty',label:'Warranty',hasDetail:true,detail:'Duration',options:['3 months','6 months','12 months','24 months','36 months']},
+      {id:'prod_gap',label:'GAP Insurance',hasDetail:false},
+      {id:'prod_tyre_alloy',label:'Tyre & Alloy Protection',hasDetail:false},
+      {id:'prod_paint_film',label:'Paint Protection Film',hasDetail:false},
+      {id:'prod_dashcam',label:'Dashcam',hasDetail:false},
+      {id:'prod_tracker',label:'Tracker / GPS',hasDetail:false},
+      {id:'prod_towbar',label:'Towbar',hasDetail:false},
+      {id:'prod_racking',label:'Roof Rack / Racking',hasDetail:false},
+      {id:'prod_tint',label:'Window Tint',hasDetail:false},
+      {id:'prod_plate',label:'Private Plate Transfer',hasDetail:false},
+      {id:'prod_service_plan',label:'Service Plan',hasDetail:false},
+      {id:'prod_mot_prot',label:'MOT Protection',hasDetail:false},
+    ];
+    SOLD_PRODUCTS.forEach(p => {
+      f+='<div style="border:1px solid var(--border);border-radius:8px;padding:10px;background:'+(v(p.id)?'#f0fdf4':'#fff')+'" id="prod-wrap-'+p.id+'">';
+      f+='<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:600">';
+      f+='<input type="checkbox" id="'+p.id+'" '+(v(p.id)?'checked':'')+' style="width:16px;height:16px;accent-color:var(--green)" onchange="toggleProdDetail(\''+p.id+'\')">';
+      f+=p.label+'</label>';
+      if (p.hasDetail) {
+        f+='<div id="detail-'+p.id+'" style="margin-top:8px;'+(v(p.id)?'':'display:none')+'">';
+        f+='<select class="form-control" id="'+p.id+'_detail" style="font-size:12px">';
+        p.options.forEach(opt => { f+='<option '+(v(p.id+'_detail')===opt?'selected':'')+'>'+opt+'</option>'; });
+        f+='</select></div>';
+      }
+      // Price field on every product
+      f+='<div id="price-'+p.id+'" style="margin-top:8px;'+(v(p.id)?'':'display:none')+'">';
+      f+='<input class="form-control" type="number" id="'+p.id+'_price" value="'+v(p.id+'_price')+'" placeholder="Price sold (£)" style="font-size:12px">';
+      f+='</div></div>';
+    });
+    f+='</div></div>';
+    // Part exchange
+    f+='<div class="form-field full"><div class="form-label">Part Exchange Taken?</div>';
+    f+='<label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;cursor:pointer;margin-bottom:8px"><input type="checkbox" id="prod_px" '+(v('prod_px')?'checked':'')+' style="width:16px;height:16px;accent-color:var(--navy)" onchange="togglePX()"><span style="font-size:13px;font-weight:600">Yes — Part Exchange taken</span></label>';
+    f+='<div id="px-details" style="'+(v('prod_px')?'':'display:none')+';display:'+(v('prod_px')?'grid':'none')+';grid-template-columns:1fr 1fr 1fr;gap:10px;padding:12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px">';
+    f+='<div><div class="form-label">PX Registration</div><input class="form-control" id="px_reg" value="'+v('px_reg')+'" placeholder="e.g. AB21XYZ" style="text-transform:uppercase"></div>';
+    f+='<div><div class="form-label">PX Make / Model</div><input class="form-control" id="px_model" value="'+v('px_model')+'" placeholder="e.g. Ford Transit"></div>';
+    f+='<div><div class="form-label">PX Agreed Value (£)</div><input class="form-control" type="number" id="px_value" value="'+v('px_value')+'"></div>';
+    f+='</div></div>';
+    // Commission summary
+    f+='<div class="form-field full"><div style="background:var(--navy);color:#fff;border-radius:10px;padding:14px 16px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;opacity:.7;margin-bottom:8px"><i class="fas fa-sterling-sign"></i> Commission Summary (auto-calculated)</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" id="comm-summary"><div style="font-size:12px;opacity:.7">Fill in products above to see totals</div></div></div></div>';
+    f+='<div class="form-field full"><div class="form-label">Sale Notes</div><textarea class="form-control" id="f_notes" rows="2">'+v('notes')+'</textarea></div>';
+    // JS to toggle finance fields, product details, px, and live commission calc
+    f+='<script>'+
+      'document.getElementById("f_financeType").addEventListener("change",function(){'+
+        'document.getElementById("finance-fields").style.display=this.value&&this.value!=="cash"?"":"none";'+
+      '});'+
+      'function toggleProdDetail(id){'+
+        'const cb=document.getElementById(id);'+
+        'const wrap=document.getElementById("prod-wrap-"+id);'+
+        'const priceDiv=document.getElementById("price-"+id);'+
+        'const detailDiv=document.getElementById("detail-"+id);'+
+        'if(cb.checked){wrap.style.background="#f0fdf4";if(priceDiv)priceDiv.style.display="";if(detailDiv)detailDiv.style.display="";}'+
+        'else{wrap.style.background="#fff";if(priceDiv)priceDiv.style.display="none";if(detailDiv)detailDiv.style.display="none";}'+
+        'calcCommission();'+
+      '}'+
+      'function togglePX(){'+
+        'const cb=document.getElementById("prod_px");'+
+        'document.getElementById("px-details").style.display=cb.checked?"grid":"none";'+
+      '}'+
+      'function calcCommission(){'+
+        'const ids=["prod_warranty","prod_gap","prod_tyre_alloy","prod_paint_film","prod_dashcam","prod_tracker","prod_towbar","prod_racking","prod_tint","prod_plate","prod_service_plan","prod_mot_prot"];'+
+        'const labels={"prod_warranty":"Warranty","prod_gap":"GAP Insurance","prod_tyre_alloy":"Tyre & Alloy","prod_paint_film":"Paint Film","prod_dashcam":"Dashcam","prod_tracker":"Tracker","prod_towbar":"Towbar","prod_racking":"Racking","prod_tint":"Window Tint","prod_plate":"Private Plate","prod_service_plan":"Service Plan","prod_mot_prot":"MOT Protection"};'+
+        'let total=0; let rows="";'+
+        'ids.forEach(id=>{'+
+          'const cb=document.getElementById(id);'+
+          'if(cb&&cb.checked){'+
+            'const price=parseFloat(document.getElementById(id+"_price")?.value||0);'+
+            'if(price>0){total+=price;rows+=\'<div style="font-size:12px">\'+labels[id]+\'</div><div style="font-size:12px;font-weight:700;text-align:right">£\'+price.toLocaleString()+\'</div>\';}'+
+          '}'+
+        '});'+
+        'const fc=parseFloat(document.getElementById("f_financeComm")?.value||0);'+
+        'if(fc>0){total+=fc;rows+=\'<div style="font-size:12px">Finance Commission</div><div style="font-size:12px;font-weight:700;text-align:right">£\'+fc.toLocaleString()+\'</div>\';}'+
+        'if(rows){rows+=\'<div style="font-size:13px;font-weight:800;border-top:1px solid rgba(255,255,255,.2);padding-top:6px;margin-top:4px">TOTAL</div><div style="font-size:13px;font-weight:800;text-align:right;border-top:1px solid rgba(255,255,255,.2);padding-top:6px;margin-top:4px">£\'+total.toLocaleString()+\'</div>\';}'+
+        'document.getElementById("comm-summary").innerHTML=rows||\'<div style="font-size:12px;opacity:.7;grid-column:1/-1">No products selected yet</div>\';'+
+      '}'+
+      'document.getElementById("f_financeComm")?.addEventListener("input",calcCommission);'+
+      'setTimeout(calcCommission,100);'+
+      '<\/script>';
+  } else if(stage.id===12){
+    f+='<div class="form-field full"><div class="form-label">Post-Sale Issue</div><textarea class="form-control" id="f_issue" rows="3" placeholder="Describe the issue reported...">'+v('issue')+'</textarea></div>';
+    f+='<div class="form-field"><div class="form-label">Assign To</div><select class="form-control" id="f_tech">'+AC_STAFF.filter(s=>s.dept==='Workshop').map(s=>'<option>'+s.name+'</option>').join('')+'</select></div>';
+    f+='<div class="form-field"><div class="form-label">Priority</div><select class="form-control" id="f_priority"><option>Normal</option><option>Urgent</option><option>Warranty Claim</option></select></div>';
+  } else {
+    f+='<div class="form-field full"><div class="form-label">Notes</div><textarea class="form-control" id="f_notes" rows="3">'+v('notes')+'</textarea></div>';
+  }
+  f+='</div>';
+  return f;
+}
+
+function setAA(btn,state){btn.closest('.aa-btns').querySelectorAll('.aa-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+
+function collectForm(){
+  const data={};
+  document.querySelectorAll('#stageFormBody input:not([type=file]):not([type=checkbox]), #stageFormBody select, #stageFormBody textarea').forEach(el=>{if(el.id)data[el.id.replace(/^f_/,'')]=el.value;});
+  document.querySelectorAll('#stageFormBody input[type=checkbox]').forEach(el=>{if(el.id)data[el.id]=el.checked;});
+  return data;
+}
+
+function saveProgress(){
+  if(!currentVehicle)return;
+  const stage=AC_WORKFLOW_STAGES[currentStageIdx];
+  const wf=getWorkflow(currentVehicle.stockNo);
+  wf[stage.id]={...wf[stage.id],...collectForm()};
+  saveWorkflow(currentVehicle.stockNo,wf);
+  showToast('Progress saved','#1a7f37');
+}
+
+function toggleUrgentCurrent(){
+  if(!currentVehicle)return;
+  currentVehicle.urgent=!currentVehicle.urgent;
+  const btn=document.getElementById('urgentBtn');
+  if(currentVehicle.urgent){btn.style.background='var(--red)';btn.innerHTML='<i class="fas fa-fire"></i> URGENT';showToast(currentVehicle.registration+' marked URGENT','var(--red)');}
+  else{btn.style.background='#f59e0b';btn.innerHTML='<i class="fas fa-fire"></i> Urgent';showToast('Urgent flag removed','#f59e0b');}
+  renderPipeline();
+}
+
+function openSkipModal(){
+  if(!currentVehicle)return;
+  const sel=document.getElementById('skipTarget');sel.innerHTML='';
+  AC_WORKFLOW_STAGES.slice(currentStageIdx+2).forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent='Stage '+s.id+': '+s.name;sel.appendChild(o);});
+  document.getElementById('skipReason').value='';
+  document.getElementById('skipModal').classList.add('open');
+}
+
+function confirmSkip(){
+  const stageId=parseInt(document.getElementById('skipTarget').value);
+  const reason=document.getElementById('skipReason').value.trim();
+  if(!reason){showToast('A reason is required','#ef4444');return;}
+  const current=AC_WORKFLOW_STAGES[currentStageIdx];
+  const wf=getWorkflow(currentVehicle.stockNo);
+  wf[current.id]={...wf[current.id],...collectForm(),skipped:true,skipReason:reason};
+  saveWorkflow(currentVehicle.stockNo,wf);
+  const newIdx=AC_WORKFLOW_STAGES.findIndex(s=>s.id===stageId);
+  if(newIdx>=0){currentStageIdx=newIdx;loadVehicle(currentVehicle.stockNo);}
+  closeActionModal('skipModal');
+  showToast('Stage skipped — logged in audit','#f59e0b');
+}
+
+function openSendBackModal(){
+  if(!currentVehicle)return;
+  const sel=document.getElementById('sendBackTarget');sel.innerHTML='';
+  AC_WORKFLOW_STAGES.slice(0,currentStageIdx).forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent='Stage '+s.id+': '+s.name;sel.appendChild(o);});
+  document.getElementById('sendBackReason').value='';
+  document.getElementById('sendBackModal').classList.add('open');
+}
+
+function confirmSendBack(){
+  const stageId=parseInt(document.getElementById('sendBackTarget').value);
+  const reason=document.getElementById('sendBackReason').value.trim();
+  if(!reason){showToast('A reason is required','#ef4444');return;}
+  const newIdx=AC_WORKFLOW_STAGES.findIndex(s=>s.id===stageId);
+  if(newIdx>=0){currentStageIdx=newIdx;loadVehicle(currentVehicle.stockNo);}
+  closeActionModal('sendBackModal');
+  showToast('Vehicle sent back — logged','var(--red)');
+}
+
+function closeActionModal(id){document.getElementById(id).classList.remove('open');}
+
+function openHandoverModal(){
+  if(!currentVehicle)return;
+  const stage=AC_WORKFLOW_STAGES[currentStageIdx];
+  const nextStage=AC_WORKFLOW_STAGES[currentStageIdx+1];
+  document.getElementById('hoModalSub').textContent=stage.name+' complete — choose who receives this vehicle next';
+  document.getElementById('hoVehicleStrip').innerHTML='<span class="vs-reg">'+currentVehicle.registration+'</span><div><strong>'+currentVehicle.make+' '+currentVehicle.model+'</strong><div style="font-size:11px;color:var(--muted)">'+(currentVehicle.variant||'')+'</div></div><div style="margin-left:auto;text-align:right"><div style="font-size:11px;color:var(--muted)">Stage</div><div style="font-weight:700;font-size:13px">'+stage.name+'</div></div>';
+  const wf=getWorkflow(currentVehicle.stockNo);
+  const done=Object.keys(wf).map(Number).filter(n=>wf[n]&&wf[n].completed);
+  let histHTML=done.map(sid=>{const s=AC_WORKFLOW_STAGES[sid-1];if(!s)return'';const ho=getHandover(currentVehicle.stockNo,sid);return'<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px"><span style="background:'+s.color+'22;color:'+s.color+';padding:2px 7px;border-radius:4px;font-weight:700;font-size:11px">'+s.name+'</span><i class="fas fa-check" style="color:var(--green);font-size:10px"></i>'+(ho?'<span style="color:var(--muted)">→ '+ho.toName+'</span>':'')+'</div>';}).join('');
+  document.getElementById('stageHistorySummary').innerHTML=histHTML||'<div style="color:var(--muted);font-size:12px;font-style:italic">First handover for this vehicle.</div>';
+  let nextHTML='';
+  if(nextStage){const people=AC_STAFF.filter(s=>s.dept===nextStage.dept);nextHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="background:'+nextStage.color+'22;color:'+nextStage.color+';font-weight:700;font-size:13px;padding:5px 12px;border-radius:7px;border:1px solid '+nextStage.color+'30">Stage '+nextStage.id+': '+nextStage.name+'</span><span style="color:var(--muted);font-size:12px">→ '+nextStage.dept+'</span></div><div style="font-size:12px;color:var(--muted)">Team: '+people.map(p=>'<strong style="color:var(--text2)">'+p.name+'</strong>').join(', ')+'</div>';}
+  else{nextHTML='<div style="font-weight:700;color:var(--green)"><i class="fas fa-flag-checkered"></i> Final stage — vehicle complete.</div>';}
+  document.getElementById('whatsNextContent').innerHTML=nextHTML;
+  hoTarget=null;hoTargetType='person';hoPriority='normal';
+  buildPersonGrid(stage);buildDeptGrid();setHoTab('person');
+  document.getElementById('hoNote').value='';
+  document.querySelectorAll('.pri-opt').forEach(e=>e.className='pri-opt');
+  document.getElementById('handoverModal').style.display='flex';
+}
+
+function closeHandoverModal(){document.getElementById('handoverModal').style.display='none';}
+
+function setHoTab(tab){
+  hoTargetType=tab;hoTarget=null;
+  document.getElementById('tabPerson').classList.toggle('active',tab==='person');
+  document.getElementById('tabDept').classList.toggle('active',tab==='dept');
+  document.getElementById('panelPerson').style.display=tab==='person'?'block':'none';
+  document.getElementById('panelDept').style.display=tab==='dept'?'block':'none';
+}
+
+function buildPersonGrid(stage){
+  const sug=AC_STAFF.filter(s=>s.dept===stage.handoverTo),oth=AC_STAFF.filter(s=>s.dept!==stage.handoverTo);
+  document.getElementById('personGrid').innerHTML=[...sug,...oth].map(s=>'<div class="ho-card" onclick="selectHo(\'person\',\''+s.name.replace(/\'/g,"\\'")+'\'  ,this)"><div class="hc-icon">'+(DI[s.dept]||'👤')+'</div><div class="hc-name">'+s.name+'</div><div class="hc-role">'+s.role+'</div>'+(s.dept===stage.handoverTo?'<div class="hc-suggest">⭐ Suggested</div>':'')+'</div>').join('');
+}
+
+function buildDeptGrid(){
+  document.getElementById('deptGrid').innerHTML=AC_DEPARTMENTS.map(d=>'<div class="ho-card" onclick="selectHo(\'dept\',\''+d.name+'\',this)"><div class="hc-icon">'+d.icon+'</div><div class="hc-name">'+d.name+'</div><div class="hc-role">Department</div></div>').join('');
+}
+
+function selectHo(type,target,el){document.querySelectorAll('.ho-card').forEach(c=>c.classList.remove('selected'));el.classList.add('selected');hoTarget=target;hoTargetType=type;}
+
+function setPri(pri,el){hoPriority=pri;document.querySelectorAll('.pri-opt').forEach(e=>e.className='pri-opt');const cls={normal:'sel-low',urgent:'sel-med',critical:'sel-high'};el.className='pri-opt '+(cls[pri]||'');}
+
+function confirmHandover(){
+  if(!hoTarget){showToast('Select who to hand over to','#f97316');return;}
+  const stage=AC_WORKFLOW_STAGES[currentStageIdx];
+  const note=document.getElementById('hoNote').value.trim();
+  const wf=getWorkflow(currentVehicle.stockNo);
+  const sid=stage.id;
+  wf[sid]={...wf[sid],...collectForm(),completed:true,completedAt:new Date().toISOString()};
+  if(sid<SC){if(!wf[sid+1])wf[sid+1]={};wf[sid+1].startedAt=new Date().toISOString();}
+  saveWorkflow(currentVehicle.stockNo,wf);
+  saveHandover(currentVehicle.stockNo,sid,{toName:hoTarget,toType:hoTargetType,note,priority:hoPriority,fromStage:stage.name});
+  assignTask(hoTarget,currentVehicle.stockNo,sid+1,AC_WORKFLOW_STAGES[sid]?AC_WORKFLOW_STAGES[sid].name:'Next',note,currentVehicle);
+  closeHandoverModal();
+  const pl={normal:'',urgent:' 🟡 URGENT',critical:' 🔴 CRITICAL'};
+  showToast('✓ '+stage.name+' complete · Handed to '+hoTarget+(pl[hoPriority]||''),'#1a7f37');
+  if(currentStageIdx<SC-1){currentStageIdx++;loadVehicle(currentVehicle.stockNo);}
+  renderPipeline();
+}
+
+function renderPipeline(){
+  const search=(document.getElementById('pipeSearch').value||'').toLowerCase();
+  const fStage=document.getElementById('pipeStageFilter').value;
+  const rows=vehicles.filter(v=>{
+    if(search&&![v.stockNo,v.registration,v.make,v.model].some(f=>f&&f.toLowerCase().includes(search)))return false;
+    if(fStage){const wf=getWorkflow(v.stockNo);const done=Object.keys(wf).map(Number).filter(n=>wf[n]&&wf[n].completed);const cs=done.length?Math.max(...done)+1:1;if(cs!=fStage)return false;}
+    return true;
+  }).slice(0,80);
+  document.getElementById('pipelineBody').innerHTML=rows.map(v=>{
+    const wf=getWorkflow(v.stockNo);
+    const done=Object.keys(wf).map(Number).filter(n=>wf[n]&&wf[n].completed);
+    const cs=done.length?Math.min(Math.max(...done)+1,SC):1;
+    const stage=AC_WORKFLOW_STAGES[cs-1]||AC_WORKFLOW_STAGES[0];
+    const hrs=hoursInStage(v.stockNo,cs);
+    const hrsHtml=hrs>72?'<span style="color:var(--red);font-weight:700;font-size:11px">⚠ '+hrs+'h</span>':hrs>0?'<span style="color:var(--muted);font-size:11px">'+hrs+'h</span>':'—';
+    const lastHo=done.length?getHandover(v.stockNo,Math.max(...done)):null;
+    const hoHtml=lastHo?'<span style="font-size:11px;color:var(--muted)">→ '+lastHo.toName+'</span>':'<span style="color:var(--muted)">—</span>';
+    return '<tr onclick="loadVehicle(\''+v.stockNo+'\');window.scrollTo({top:0,behavior:\'smooth\'})">'+
+      '<td style="font-weight:700;color:var(--navy)">'+v.stockNo+'</td>'+
+      '<td><span style="font-family:\'IBM Plex Mono\',monospace;font-weight:700;font-size:13px;background:#f5c518;color:#000;padding:2px 8px;border-radius:3px">'+v.registration+'</span>'+(v.urgent?'<span class="urgent-dot"></span>':'')+'</td>'+
+      '<td>'+v.make+' '+v.model+'<div style="font-size:11px;color:var(--muted)">'+(v.fuel||'')+''+(v.gearbox?' · '+v.gearbox:'')+'</div></td>'+
+      '<td style="font-size:12px;color:var(--muted)">'+(v.location||'—')+'</td>'+
+      '<td>'+(v.price?formatGBP(v.price):'<span style="color:var(--muted)">—</span>')+'</td>'+
+      '<td><span class="stage-pill" style="background:'+stage.color+'22;color:'+stage.color+'">S'+cs+': '+stage.name+'</span></td>'+
+      '<td>'+hrsHtml+'</td>'+
+      '<td>'+hoHtml+'</td>'+
+      '<td style="color:var(--muted);font-size:12px">'+done.length+'/'+SC+'</td>'+
+      '<td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();loadVehicle(\''+v.stockNo+'\');window.scrollTo({top:0,behavior:\'smooth\'})">Open →</button></td>'+
+      '</tr>';
+  }).join('')||'<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px">No vehicles found</td></tr>';
+}
+
+function showToast(msg,bg){
+  document.querySelectorAll('.toast-msg').forEach(t=>t.remove());
+  const t=document.createElement('div');t.className='toast-msg';t.style.background=bg||'#1a7f37';
+  t.innerHTML='<i class="fas fa-'+(bg&&(bg.includes('ef4444')||bg.includes('red'))?'exclamation-circle':'check-circle')+'"></i> '+msg;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),3500);
+}
+
+document.getElementById('userBadge').textContent=getCurrentUser().name.toUpperCase();
+init();
+</script>
+</body></html>
